@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDU restorani — Menyu</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="IDU restorani"><b>IDU</b><span>restorani</span></a>
+    <nav>
+      <a href="#top">Bosh sahifa</a>
+      <a href="#menu">Menyu</a>
+      <button class="btn ghost" id="openCart" aria-label="Savatni ochish">Savat <span class="cnt" id="badge">0</span></button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="wrap hero">
+    <div>
+      <h1 class="serif">Toshkent ta’mi, stolingizga qadar.</h1>
+      <p>IDU restorani menyusini ko‘ring, savatga qo‘shing va buyurtma bering.</p>
+      <div class="acts">
+        <a class="btn gold" href="#menu">Menyuni ochish</a>
+        <button class="btn ghost" id="openCart2">Savatni ko‘rish</button>
+      </div>
+    </div>
+    <div class="pic"><img src="https://www.figma.com/api/mcp/asset/951215ea-d899-46c6-a9c6-a665c72b612e.png" alt="IDU restorani dasturxoni" onerror="this.parentNode.classList.add('noimg');this.remove()"></div>
+  </section>
+
+  <section class="wrap" id="menu">
+    <div class="sec-head">
+      <h2 class="serif">Menyu</h2>
+      <span class="price" id="count"></span>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Menyu bo‘limlari"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><b>IDU restorani</b><span>Buyurtma qabul qilish: har kuni 10:00 dan 23:00 gacha</span></div>
+</footer>
+
+<div class="ov" id="ov"></div>
+<aside id="cart" aria-label="Savat" aria-hidden="true">
+  <div class="ah"><h2 class="serif">Savat</h2><button class="x" id="closeCart" aria-label="Yopish">×</button></div>
+  <div class="ab" id="ab"></div>
+  <div class="af" id="af"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const A="https://www.figma.com/api/mcp/asset/";
+const DISHES=[
+ {id:"mastava",cat:"Sho‘rvalar",name:"Mastava",desc:"Guruch va sabzavotli quyuq sho‘rva",price:38000,img:A+"f4017f5c-7e19-47bf-b170-39f22ddc8e92.png"},
+ {id:"moshxorda",cat:"Sho‘rvalar",name:"Moshxo‘rda",desc:"Mosh va guruchli, qatiq bilan",price:34000,img:A+"98a9e9c5-1b95-4b29-a724-ff4f672a9df4.png"},
+ {id:"lagmon",cat:"Sho‘rvalar",name:"Lag‘mon sho‘rva",desc:"Qo‘lda cho‘zilgan lag‘mon, sabzavot va go‘sht",price:46000,img:A+"8671071a-3a65-4496-876f-0295a80e3414.png"},
+ {id:"chuchvara",cat:"Sho‘rvalar",name:"Chuchvara",desc:"Go‘shtli mayda chuchvara sho‘rvada",price:42000,img:A+"158f1eba-36ca-4e22-8b24-debfd03541d7.png"},
+ {id:"shurpa",cat:"Sho‘rvalar",name:"Shurpa",desc:"Qo‘y go‘shti va kartoshkali shurpa",price:48000,img:A+"fc58e34a-4122-4fde-a74b-08d44c9eb7f9.png"},
+ {id:"sabzavot",cat:"Sho‘rvalar",name:"Sabzavotli sho‘rva",desc:"Yengil, mavsumiy sabzavotlardan",price:28000,img:A+"239dac43-6f93-4e31-ba48-0a4fc2083b7b.png"},
+ {id:"toyoshi",cat:"Issiq taomlar",name:"To‘y oshi",desc:"Qozonda, mol go‘shti va sabzi bilan",price:62000,img:A+"f5999a3a-968e-4670-8183-58f88c085a2f.png"},
+ {id:"dimlama",cat:"Issiq taomlar",name:"Dimlama",desc:"Go‘sht va sabzavotlar o‘z sharbatida",price:58000,img:A+"a749c902-5aba-4501-bd09-0fbcd78279e0.png"},
+ {id:"qozonkabob",cat:"Issiq taomlar",name:"Qozon kabob",desc:"Qovurilgan go‘sht va kartoshka",price:68000,img:A+"47955f98-fedd-45fa-aecd-61424dc62287.png"}
+];
+const DELIVERY=15000;
+const CATS=["Barchasi",...new Set(DISHES.map(d=>d.cat))];
+
+const $=s=>document.querySelector(s);
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so‘m";
+const by=id=>DISHES.find(d=>d.id===id);
+const pic=(src,alt)=>`<div class="pic"><img src="${src}" alt="${alt}" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"></div>`;
+let cart={},tab="Barchasi",timer;
+try{cart=JSON.parse(localStorage.getItem("idu-cart")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("idu-cart",JSON.stringify(cart))}catch(e){}};
+const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const sub=()=>Object.entries(cart).reduce((s,[id,q])=>s+(by(id)?by(id).price*q:0),0);
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(timer);timer=setTimeout(()=>t.classList.remove("on"),1600)};
+
+function renderTabs(){
+  $("#tabs").innerHTML=CATS.map(c=>`<button class="tab" aria-pressed="${c===tab}" data-tab="${c}">${c}</button>`).join("");
+}
+
+function renderGrid(){
+  const list=DISHES.filter(d=>tab==="Barchasi"||d.cat===tab);
+  $("#count").textContent=list.length+" ta taom";
+  $("#grid").innerHTML=list.map(d=>`
+    <article class="card">${pic(d.img,d.name)}
+      <div class="body"><h3 class="serif">${d.name}</h3><p>${d.desc}</p>
+        <div class="row"><span class="price">${fmt(d.price)}</span>
+        <button class="add" data-add="${d.id}" aria-label="${d.name}ni savatga qo‘shish">+</button></div>
+      </div></article>`).join("");
+}
+
+function renderCart(){
+  const ids=Object.keys(cart).filter(id=>by(id)&&cart[id]>0);
+  $("#badge").textContent=count();
+  const ab=$("#ab"),af=$("#af");
+  if(!ids.length){
+    ab.innerHTML='<p class="empty">Savat bo‘sh. Menyudan taom tanlang.</p>';
+    af.innerHTML='<a class="btn gold" href="#menu" id="toMenu">Menyuga o‘tish</a>';
+    return;
+  }
+  ab.innerHTML=ids.map(id=>{const d=by(id);return `
+    <div class="item">${pic(d.img,d.name)}
+      <div><h4>${d.name}</h4><small>${fmt(d.price*cart[id])}</small></div>
+      <div class="qty"><button data-dec="${id}" aria-label="Kamaytirish">−</button><b>${cart[id]}</b><button data-inc="${id}" aria-label="Ko‘paytirish">+</button></div>
+    </div>`}).join("")+`
+    <form id="order" novalidate>
+      <label>Ism<input name="name" autocomplete="name" placeholder="Ismingiz"><span class="err"></span></label>
+      <label>Telefon<input name="phone" type="tel" autocomplete="tel" placeholder="+998 90 123 45 67"><span class="err"></span></label>
+      <label>Manzil<input name="addr" autocomplete="street-address" placeholder="Ko‘cha, uy, mo‘ljal"><span class="err"></span></label>
+      <label>Izoh (ixtiyoriy)<textarea name="note" placeholder="Masalan: achchiq bo‘lmasin"></textarea></label>
+    </form>`;
+  af.innerHTML=`<div class="sum"><span>Taomlar</span><span>${fmt(sub())}</span></div>
+    <div class="sum"><span>Yetkazish</span><span>${fmt(DELIVERY)}</span></div>
+    <div class="tot"><span>Jami</span><b>${fmt(sub()+DELIVERY)}</b></div>
+    <button class="btn gold" id="submit">Buyurtma berish</button>`;
+}
+
+function open(v){
+  $("#cart").classList.toggle("on",v);
+  $("#ov").classList.toggle("on",v);
+  $("#cart").setAttribute("aria-hidden",!v);
+  document.body.style.overflow=v?"hidden":"";
+}
+
+function change(id,d){
+  cart[id]=Math.max(0,(cart[id]||0)+d);
+  if(!cart[id])delete cart[id];
+  save();renderCart();
+}
+
+function submitOrder(){
+  const f=$("#order"),v=n=>f.elements[n].value.trim();
+  const rules={
+    name:[v("name").length>1,"Ismingizni kiriting"],
+    phone:[v("phone").replace(/\D/g,"").length>=9,"Telefon raqamini to‘liq kiriting"],
+    addr:[v("addr").length>3,"Manzilni kiriting"]
+  };
+  let ok=true;
+  for(const n in rules){
+    const [valid,msg]=rules[n];
+    f.elements[n].parentNode.querySelector(".err").textContent=valid?"":msg;
+    if(!valid)ok=false;
+  }
+  if(!ok)return;
+  const total=sub()+DELIVERY,name=v("name");
+  cart={};save();
+  $("#badge").textContent=0;
+  $("#ab").innerHTML=`<div class="done"><span class="tick">✓</span><h3 class="serif">Buyurtma qabul qilindi</h3><p>Rahmat, ${name}! Jami: ${fmt(total)}.</p><button class="btn ghost" id="closeDone">Yopish</button></div>`;
+  $("#af").innerHTML="";
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,a");
+  if(!t)return;
+  if(t.dataset.tab){tab=t.dataset.tab;renderTabs();renderGrid()}
+  else if(t.dataset.add){change(t.dataset.add,1);toast(by(t.dataset.add).name+" savatga qo‘shildi")}
+  else if(t.dataset.inc)change(t.dataset.inc,1);
+  else if(t.dataset.dec)change(t.dataset.dec,-1);
+  else if(t.id==="openCart"||t.id==="openCart2")open(true);
+  else if(t.id==="closeCart"||t.id==="closeDone"||t.id==="toMenu")open(false);
+  else if(t.id==="submit")submitOrder();
+});
+$("#ov").addEventListener("click",()=>open(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")open(false)});
+
+renderTabs();renderGrid();renderCart();
+</script>
+</body>
+</html>
